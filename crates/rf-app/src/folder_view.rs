@@ -18356,15 +18356,26 @@ impl DragOut {
     }
 }
 
-/// Floating Linux drag indicator beside the pointer: hidden until the 8 px drag threshold is passed,
-/// then displays the live Move/Copy affordance and matching pointer cursor (`DragCopy` vs `ClosedHand`; #5326).
+/// One item of a Linux drag, with what the floating picture shows of it (its name, kind and folder).
 #[cfg(target_os = "linux")]
-struct DragPill(std::sync::Arc<[PathBuf]>);
+struct DragItem {
+    path: PathBuf,
+    dir: PathBuf,
+    entry: Entry,
+}
+
+/// Floating Linux drag indicator beside the pointer: hidden until the 8 px drag threshold is passed, then shows the item being
+/// dragged (its thumbnail or icon, name/count and live Move/Copy affordance) with the matching pointer cursor (`DragCopy` vs
+/// `ClosedHand`; #5326). Like Explorer's drag ghost, the picture is slightly see-through and stays beside the pointer.
+#[cfg(target_os = "linux")]
+struct DragPill {
+    items: std::sync::Arc<[DragItem]>,
+    images: Entity<ImageCache>,
+}
 
 #[cfg(target_os = "linux")]
 impl Render for DragPill {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let paths = &self.0;
         let p = Palette::for_window(window);
         let m = window.modifiers();
         let hint = gpui_platform_windows::dnd_hint::current();
@@ -18376,38 +18387,89 @@ impl Render for DragPill {
         if !outside && !label_is_over_window(window.mouse_position(), window.viewport_size(), window.client_inset().unwrap_or_default()) {
             return Empty.into_any_element();
         }
-        let label = if paths.len() == 1 {
-            paths[0].file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| paths[0].to_string_lossy().into_owned())
+        let Some(first) = self.items.first() else { return Empty.into_any_element() };
+        let label = if self.items.len() == 1 {
+            first.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| first.path.to_string_lossy().into_owned())
         } else {
-            crate::i18n::items(paths.len())
+            crate::i18n::items(self.items.len())
+        };
+        // (the thumbnail of a picture/video, a folder's icon, the type's own picture when the system gives one; our symbol until then)
+        let picture = self.images.update(cx, |cache, cx| {
+            cache.thumbnail(&first.dir, &first.entry, 96, cx).or_else(|| cache.icon_sized(&first.dir, &first.entry, 48, cx))
+        });
+        let category = icons::category(&first.entry);
+        let preview = match picture {
+            Some(picture) => img(picture).size(px(48.)).object_fit(ObjectFit::Contain).into_any_element(),
+            None => div()
+                .size(px(48.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(6.))
+                .bg(p.hover)
+                .child(Icon::new(icons::icon_for(category)).size(px(30.)).text_color(theme::kind_color(category, p.dark)))
+                .into_any_element(),
         };
         h_flex()
-            .px_2()
-            .py_1()
-            .gap_1p5()
+            .p_2()
+            .gap_2()
+            .items_center()
             .rounded(theme::RADIUS_SM)
-            .bg(p.content_bg)
+            .bg(p.content_bg.opacity(0.95))
             .border_1()
-            .border_color(p.accent)
+            .border_color(p.accent.opacity(0.55))
             .shadow_md()
+            .opacity(0.94)
             .text_xs()
             .text_color(p.text)
             .when(!outside, |d| {
                 // (GPUI takes a cursor only while painting; asked for in `render`, it ended a debug build on the first drag, #5326)
                 d.child(canvas(|_, _, _| {}, move |_, _, window, _| window.set_window_cursor_style(cursor)).absolute().size_0())
             })
-            .when_some(copies.filter(|_| !outside), |d, is_copy| {
-                d.child(
-                    div()
-                        .px_1()
-                        .rounded(px(3.))
-                        .bg(if is_copy { p.accent.opacity(0.22) } else { p.hover })
-                        .text_color(if is_copy { p.accent } else { p.text_secondary })
-                        .font_weight(FontWeight::MEDIUM)
-                        .child(if is_copy { t!("Kopyala") } else { t!("Taşıma") }),
-                )
-            })
-            .child(label)
+            .child(
+                div()
+                    .relative()
+                    .size(px(48.))
+                    .flex_shrink_0()
+                    .child(preview)
+                    .when(self.items.len() > 1, |d| {
+                        d.child(
+                            div()
+                                .absolute()
+                                .top(px(-5.))
+                                .right(px(-5.))
+                                .min_w(px(18.))
+                                .h(px(18.))
+                                .px(px(4.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded_full()
+                                .bg(p.accent)
+                                .text_color(p.accent_text)
+                                .text_size(px(10.))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(format!("+{}", self.items.len() - 1)),
+                        )
+                    }),
+            )
+            .child(
+                h_flex()
+                    .items_center()
+                    .gap_1p5()
+                    .child(div().max_w(px(220.)).overflow_hidden().text_ellipsis().whitespace_nowrap().child(label))
+                    .when_some(copies.filter(|_| !outside), |d, is_copy| {
+                        d.child(
+                            div()
+                                .px_1()
+                                .rounded(px(3.))
+                                .bg(if is_copy { p.accent.opacity(0.22) } else { p.hover })
+                                .text_color(if is_copy { p.accent } else { p.text_secondary })
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(if is_copy { t!("Kopyala") } else { t!("Taşıma") }),
+                        )
+                    }),
+            )
             .into_any_element()
     }
 }
@@ -18557,18 +18619,43 @@ impl FolderView {
     /// after 2 px, and on Wayland the files are asked for right then, once (the compositor takes a drag only while the press that began
     /// it is held), when the press may still be a click. It was told "nothing", and the drag never left the window (#3920).
     fn start_file_drag(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let paths: std::sync::Arc<[PathBuf]> = self.acted_on().into_iter().filter_map(|i| self.path_of(i)).collect();
-        if paths.is_empty() {
+        let items: Vec<DragItem> = self
+            .acted_on()
+            .into_iter()
+            .filter_map(|i| {
+                let path = self.path_of(i)?;
+                let entry = self.entries.get(i as usize).cloned().unwrap_or_else(|| {
+                    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                    let is_dir = path.is_dir();
+                    Entry::new(
+                        &name,
+                        if is_dir { rf_core::EntryKind::Dir } else { rf_core::EntryKind::File },
+                        0,
+                        0,
+                        0,
+                        if is_dir { 0x10 | 0x1 } else { 0x20 },
+                    )
+                });
+                let dir = self.parent_of(i).map(Path::to_path_buf).or_else(|| path.parent().map(Path::to_path_buf)).unwrap_or_default();
+                Some(DragItem { path, dir, entry })
+            })
+            .collect();
+        if items.is_empty() {
             return;
         }
+        let paths: std::sync::Arc<[PathBuf]> = items.iter().map(|item| item.path.clone()).collect();
         gpui_platform_windows::dnd_hint::clear();
-        let pill = cx.new(|_| DragPill(paths.clone()));
+        let images = self.images.clone();
+        let pill = cx.new(|cx| {
+            cx.observe(&images, |_, _, cx| cx.notify()).detach();
+            DragPill { items: items.into(), images }
+        });
         let files = cx.entity().downgrade();
         cx.start_drag(
             window,
             DragOut(paths),
             pill,
-            // (below and to the right of the pointer, which would otherwise cover the name)
+            // (below and to the right of the pointer, which would otherwise cover the picture and the name)
             point(px(-14.), px(-18.)),
             // (asked after this mouse move was handled, when the view can be read again)
             Some(Box::new(move |_, cx| files.upgrade()?.read(cx).drag_out_payload())),
