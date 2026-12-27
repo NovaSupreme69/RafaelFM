@@ -12189,7 +12189,7 @@ impl Workspace {
                 let over = dir.clone();
                 d.drag_over::<ExternalPaths>(move |s, paths, _, _| if rf_win::dnd::is_invalid_drop(paths.paths(), &over) { s } else { s.bg(drop_bg) })
                     .on_drag_move::<ExternalPaths>(crate::folder_view::drop_effect_over(dir))
-                    .on_drop(move |paths: &ExternalPaths, _, cx| {
+                    .on_drop(move |paths: &ExternalPaths, window, cx| {
                         let _ = view.update(cx, |v, cx| v.drop_here(paths, window, cx));
                     })
             })
