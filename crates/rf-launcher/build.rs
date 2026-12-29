@@ -23,6 +23,12 @@ fn resources() {
     embed_resource::compile_for(&path, ["rustyfiles-launcher", "rustyfiles-open"], embed_resource::NONE)
         .manifest_optional()
         .expect("embed the launcher's resources");
+    let rf = format!(
+        "1 ICON \"{icon}\"\n1 VERSIONINFO\nFILEVERSION {commas}\nPRODUCTVERSION {commas}\nFILEOS 0x40004\nFILETYPE 0x1\nBEGIN\n  BLOCK \"StringFileInfo\"\n  BEGIN\n    BLOCK \"040904B0\"\n    BEGIN\n      VALUE \"CompanyName\", \"RustFM contributors\"\n      VALUE \"FileDescription\", \"RustFM launcher\"\n      VALUE \"ProductName\", \"RustFM\"\n      VALUE \"FileVersion\", \"{ver}\"\n      VALUE \"ProductVersion\", \"{ver}\"\n      VALUE \"OriginalFilename\", \"RustFM.exe\"\n      VALUE \"LegalCopyright\", \"MIT License\"\n    END\n  END\n  BLOCK \"VarFileInfo\"\n  BEGIN\n    VALUE \"Translation\", 0x0409, 0x04B0\n  END\nEND\n"
+    );
+    let rf_path = out.join("rustfm.rc");
+    std::fs::write(&rf_path, rf).expect("write rustfm.rc");
+    embed_resource::compile_for(&rf_path, ["rustfm"], embed_resource::NONE).manifest_optional().expect("embed RustFM launcher resources");
     // directlook.exe: DirectLook's own icon and name, so Task Manager's startup list and the tray keep telling it from rustyfiles
     let dl_icon = std::path::Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../rf-app/assets/directlook.ico");
     println!("cargo:rerun-if-changed={}", dl_icon.display());

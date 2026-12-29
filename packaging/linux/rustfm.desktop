@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=RustFM
+Comment=Fast file manager with Linux drag and drop (built on RustyFiles)
+Exec=rustyfiles %U
+Icon=rustfm
+Terminal=false
+Categories=GNOME;GTK;Utility;FileManager;
+MimeType=inode/directory;
+Keywords=file;manager;explorer;files;
+StartupNotify=true
+StartupWMClass=com.rustyfiles.linux

@@ -1,0 +1,155 @@
+name: RustFM Release
+
+# Builds RustFM on native runners and attaches the downloads to a GitHub release when a
+# `rustfm-v*` tag is pushed. Manual runs build the three artifacts without publishing.
+on:
+  push:
+    tags: ["rustfm-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: Linux AppImage
+    runs-on: ubuntu-latest
+    container: ubuntu:20.04
+    timeout-minutes: 60
+    steps:
+      - name: Tools and headers
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential pkg-config git curl ca-certificates file \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfreetype-dev libfontconfig1-dev
+      - uses: actions/checkout@v4
+      - name: Rust
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+      - name: Build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          shared-key: rustfm-linux
+      - name: Build AppImage
+        run: ./packaging/linux/build-appimage.sh
+      - name: Upload AppImage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: RustFM-linux-x86_64
+          path: target/linux-appimage/RustFM-*.AppImage
+          if-no-files-found: error
+
+  windows:
+    name: Windows portable
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+      - name: Build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          shared-key: rustfm-windows
+      - name: Build
+        # The same programs as the original RustyFiles Windows release, plus the small RustFM.exe launcher.
+        run: cargo build --release --locked -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
+      - name: Package portable folder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = 'stage/RustFM-Windows-x64'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          foreach ($f in @(
+            'rustyfiles.exe',
+            'directlook.exe',
+            'rustyfiles-shellguard.exe',
+            'rustyfiles-elevated.exe',
+            'rustyfiles-launcher.exe',
+            'rustyfiles_dialog.dll'
+          )) {
+            Copy-Item "target/release/$f" $stage
+          }
+          Copy-Item target/release/rustfm.exe "$stage/RustFM.exe"
+          Copy-Item crates/rf-app/assets/rustyfiles.png "$stage/RustFM.png"
+          Copy-Item LICENSE, README.md $stage
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path "$stage/*" -DestinationPath 'dist/RustFM-Windows-x64.zip' -CompressionLevel Optimal
+      - name: Upload Windows zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: RustFM-windows-x64
+          path: dist/RustFM-Windows-x64.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS universal app
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+      - name: Rust macOS targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          shared-key: rustfm-macos
+      - name: Build RustFM.app (universal)
+        run: RF_UNIVERSAL=1 ./macos/build.sh release
+      - name: Package app bundle
+        run: |
+          lipo -info macos/build/RustFM.app/Contents/MacOS/RustFM
+          mkdir -p dist
+          ditto -c -k --keepParent macos/build/RustFM.app dist/RustFM-macOS-universal.zip
+      - name: Upload macOS zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: RustFM-macos-universal
+          path: dist/RustFM-macOS-universal.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: [linux, windows, macos]
+    if: startsWith(github.ref, 'refs/tags/rustfm-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: RustFM-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#rustfm-v}"
+          sed "s/__VERSION__/${VERSION}/g" .github/rustfm-release-notes.md > release-notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --title "RustFM $VERSION" --notes-file release-notes.md
+          else
+            ARGS=(release create "$TAG" dist/* --title "RustFM $VERSION" --notes-file release-notes.md)
+            if [[ "$VERSION" == *-* ]]; then
+              ARGS+=(--prerelease)
+            fi
+            gh "${ARGS[@]}"
+          fi

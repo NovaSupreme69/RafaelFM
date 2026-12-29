@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the Rust core, generates its Swift bindings, builds the Swift app and wraps it in
-# macos/build/rustyfiles.app (ad-hoc signed). Usage: macos/build.sh [debug|release]
+# macos/build/RustFM.app (ad-hoc signed). Usage: macos/build.sh [debug|release]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -42,17 +42,17 @@ BIN="$(swift build --package-path macos -c "$CONFIG" ${SWIFT_ARCH[@]+"${SWIFT_AR
 
 echo "==> Bundle"
 VERSION="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)"
-APP=macos/build/rustyfiles.app
+APP=macos/build/RustFM.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN/RustyFiles" "$APP/Contents/MacOS/RustyFiles"
+cp "$BIN/RustyFiles" "$APP/Contents/MacOS/RustFM"
 sed "s/__VERSION__/$VERSION/g" macos/Info.plist > "$APP/Contents/Info.plist"
 
-# The app icon, from the logo the Windows icon is made from (made again only when it changes).
-LOGO=crates/rf-app/assets/rustyfiles.svg
-ICNS=target/mac/AppIcon.icns
-if [ ! -f "$ICNS" ] || [ "$LOGO" -nt "$ICNS" ] || [ macos/tools/make_icon.swift -nt "$ICNS" ]; then
-    swift macos/tools/make_icon.swift "$LOGO" "$ICNS"
+# The RustFM app icon is checked in (tools/make_rustfm_icon.py builds it from the supplied art).
+# Fall back to the upstream generator if the prebuilt .icns is ever missing.
+ICNS=crates/rf-app/assets/rustfm.icns
+if [ ! -f "$ICNS" ]; then
+    swift macos/tools/make_icon.swift crates/rf-app/assets/rustyfiles.svg "$ICNS"
 fi
 cp "$ICNS" "$APP/Contents/Resources/AppIcon.icns"
 
