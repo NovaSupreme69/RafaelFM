@@ -9,6 +9,7 @@
 , libGL
 , vulkan-loader
 , wayland
+, zstd
 }:
 
 rustPlatform.buildRustPackage rec {
@@ -41,6 +42,7 @@ rustPlatform.buildRustPackage rec {
     libGL
     vulkan-loader
     wayland
+    zstd
   ];
 
   cargoBuildFlags = [ "-p" "rf-app" "--bin" "rustyfiles" ];

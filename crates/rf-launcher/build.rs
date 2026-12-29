@@ -43,7 +43,7 @@ fn resources() {
         "1 ICON \"{icon}\"\n1 VERSIONINFO\nFILEVERSION {commas}\nPRODUCTVERSION {commas}\nFILEOS 0x40004\nFILETYPE 0x1\nBEGIN\n  BLOCK \"StringFileInfo\"\n  BEGIN\n    BLOCK \"040904B0\"\n    BEGIN\n      VALUE \"CompanyName\", \"RafaelFM contributors\"\n      VALUE \"FileDescription\", \"RafaelFM launcher\"\n      VALUE \"ProductName\", \"RafaelFM\"\n      VALUE \"FileVersion\", \"{ver}\"\n      VALUE \"ProductVersion\", \"{ver}\"\n      VALUE \"OriginalFilename\", \"RafaelFM.exe\"\n      VALUE \"LegalCopyright\", \"MIT License\"\n    END\n  END\n  BLOCK \"VarFileInfo\"\n  BEGIN\n    VALUE \"Translation\", 0x0409, 0x04B0\n  END\nEND\n"
     );
     let rf_path = out.join("rafaelfm.rc");
-    std::fs::write(&rf_path, rf).expect("write rafaelfm.rc");
+    std::fs::write(&rf_path, &rf).expect("write rafaelfm.rc");
     embed_resource::compile_for(&rf_path, ["rafaelfm"], embed_resource::NONE).manifest_optional().expect("embed RafaelFM launcher resources");
     let bundle = rf
         .replace("\"RafaelFM launcher\"", "\"RafaelFM single-file bundle\"")
