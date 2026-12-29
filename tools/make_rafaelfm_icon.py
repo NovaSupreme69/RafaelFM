@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Build RustFM's app icon assets from crates/rf-app/assets/rustfm-original.png.
+"""Build RafaelFM's app icon assets from crates/rf-app/assets/rafaelfm-original.png.
 
 The original is the 1200x1200 supplied artwork (yellow folder outline, cyan floppy/save
 symbol, orange accent on white). We remove only the white outside the artwork, centre
 the mark on a transparent 1200x1200 canvas, and derive every platform asset from it:
 
-  rustfm-source.png     transparent, centred working master
+  rafaelfm-source.png     transparent, centred working master
   rustyfiles.png        256x256 Linux/README icon
   rustyfiles.ico        Windows multi-size icon (used by the app and helpers)
   rustyfiles.svg        vector wrapper around the PNG (in-app small logo)
   rustyfiles-small.svg  same mark for the compact token in the UI
-  rustfm.svg            copy for packaging scripts
-  rustfm.icns           macOS 26 icon (dark rounded tile with the mark)
+  rafaelfm.svg            copy for packaging scripts
+  rafaelfm.icns           macOS 26 icon (dark rounded tile with the mark)
 
-Usage: python3 tools/make_rustfm_icon.py
+Usage: python3 tools/make_rafaelfm_icon.py
 Needs Pillow and NumPy (build-time only; the generated files are committed).
 """
 from __future__ import annotations
@@ -28,8 +28,8 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "crates" / "rf-app" / "assets"
-ORIGINAL = ASSETS / "rustfm-original.png"
-SOURCE = ASSETS / "rustfm-source.png"
+ORIGINAL = ASSETS / "rafaelfm-original.png"
+SOURCE = ASSETS / "rafaelfm-source.png"
 
 # Sizes match upstream's Windows icon list.
 ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
@@ -80,7 +80,7 @@ def make_svg(icon: Image.Image) -> str:
     icon.save(buf, format="PNG", optimize=True)
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
     return (
-        "<!-- RustFM app icon (from the supplied folder artwork). -->\n"
+        "<!-- RafaelFM app icon (from the supplied folder artwork). -->\n"
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
         'viewBox="0 0 1200 1200">\n'
         f'  <image x="0" y="0" width="1200" height="1200" xlink:href="data:image/png;base64,{b64}"/>\n'
@@ -89,7 +89,7 @@ def make_svg(icon: Image.Image) -> str:
 
 
 def make_mac_tile(icon: Image.Image) -> Image.Image:
-    """A 1024px macOS icon: dark rounded tile with the RustFM mark centred on it."""
+    """A 1024px macOS icon: dark rounded tile with the RafaelFM mark centred on it."""
     # Render the tile at 4x and downsample for clean rounded corners.
     S = 4
     N = 1024 * S
@@ -127,11 +127,11 @@ def main() -> None:
         bitmap_format="bmp",
     )
     svg = make_svg(icon)
-    for name in ("rustyfiles.svg", "rustyfiles-small.svg", "rustfm.svg"):
+    for name in ("rustyfiles.svg", "rustyfiles-small.svg", "rafaelfm.svg"):
         (ASSETS / name).write_text(svg, encoding="utf-8")
-    make_mac_tile(icon).save(ASSETS / "rustfm.icns", format="ICNS")
+    make_mac_tile(icon).save(ASSETS / "rafaelfm.icns", format="ICNS")
     print("wrote", ASSETS / "rustyfiles.ico")
-    print("wrote", ASSETS / "rustfm.icns")
+    print("wrote", ASSETS / "rafaelfm.icns")
 
 
 if __name__ == "__main__":

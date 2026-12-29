@@ -1,11 +1,11 @@
 # Credits
 
-RustFM is an independent project, maintained separately from RustyFiles and not
+RafaelFM is an independent project, maintained separately from RustyFiles and not
 affiliated with or endorsed by the RustyFiles project.
 
 ## RustyFiles
 
-RustFM is built on the open-source **RustyFiles** codebase:
+RafaelFM is built on the open-source **RustyFiles** codebase:
 
 - **Project:** [RustyFiles](https://github.com/gelenmedya/rustyfiles)
 - **Author:** Özer Güzel (gelenmedya) and the RustyFiles contributors
@@ -16,18 +16,18 @@ The original RustyFiles copyright notice and MIT license text are retained in
 [`LICENSE`](LICENSE). Files inherited from RustyFiles remain under their original
 copyright and license.
 
-## RustFM additions
+## RafaelFM additions
 
-RustFM adds and maintains:
+RafaelFM adds and maintains:
 
 - Linux drag-and-drop fixes and the floating drag preview
-- The RustFM icon and platform branding assets
-- RustFM AppImage, Windows portable and macOS app packaging
-- The RustFM release workflow and documentation
+- The RafaelFM icon and platform branding assets
+- RafaelFM AppImage, Windows portable and macOS app packaging
+- The RafaelFM release workflow and documentation
 
 These additions are released under the same MIT license.
 
 ## Third-party components
 
-RustFM includes third-party crates and assets under their respective licenses. See the
+RafaelFM includes third-party crates and assets under their respective licenses. See the
 Cargo manifests, `Cargo.lock`, asset directories and upstream notices for details.

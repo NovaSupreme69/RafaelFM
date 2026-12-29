@@ -1,4 +1,4 @@
-//! RustFM.exe: the friendly entry point inside the Windows portable folder. The real application is `rustyfiles.exe`
+//! RafaelFM.exe: the friendly entry point inside the Windows portable folder. The real application is `rustyfiles.exe`
 //! (its name is kept so profiles, helper processes and shell integrations continue to find it); this tiny launcher
 //! starts that program next to it with the same arguments and lets its window come to the foreground.
 

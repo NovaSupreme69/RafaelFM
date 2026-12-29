@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds a type-2 RustFM AppImage from this tree, for the machine it runs on (x86_64 or aarch64).
+# Builds a type-2 RafaelFM AppImage from this tree, for the machine it runs on (x86_64 or aarch64).
 # Usage: packaging/linux/build-appimage.sh
-# Output: <target>/linux-appimage/RustFM-<version>-<x86_64|aarch64>.AppImage
+# Output: <target>/linux-appimage/RafaelFM-<version>-<x86_64|aarch64>.AppImage
 #
 # The AppImage tooling is cached in $APPIMAGE_TOOLS_DIR (or ~/.cache/rustyfiles-appimage).
 # If the download needs a proxy, set https_proxy or http_proxy before running.
@@ -53,27 +53,27 @@ cargo build --release --locked -p rf-app --bin rustyfiles
 
 TARGET="${CARGO_TARGET_DIR:-$ROOT/target}"
 OUT_DIR="$TARGET/linux-appimage"
-APPDIR="$OUT_DIR/RustFM.AppDir"
+APPDIR="$OUT_DIR/RafaelFM.AppDir"
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin" \
          "$APPDIR/usr/share/applications" \
          "$APPDIR/usr/share/icons/hicolor/256x256/apps" \
          "$APPDIR/usr/share/icons/hicolor/scalable/apps" \
-         "$APPDIR/usr/share/doc/rustfm"
+         "$APPDIR/usr/share/doc/rafaelfm"
 
 install -m 755 "$TARGET/release/rustyfiles" "$APPDIR/usr/bin/rustyfiles"
 # The executable keeps the upstream name so existing profiles and helper lookups keep working;
-# the application, desktop entry and icon are branded RustFM.
-install -m 644 crates/rf-app/assets/rustyfiles.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/rustfm.png"
-install -m 644 crates/rf-app/assets/rustyfiles.svg "$APPDIR/usr/share/icons/hicolor/scalable/apps/rustfm.svg"
-install -m 644 packaging/linux/copyright "$APPDIR/usr/share/doc/rustfm/copyright"
-install -m 644 "$APPDIR/usr/share/icons/hicolor/256x256/apps/rustfm.png" "$APPDIR/rustfm.png"
-cp "$APPDIR/rustfm.png" "$APPDIR/.DirIcon"
+# the application, desktop entry and icon are branded RafaelFM.
+install -m 644 crates/rf-app/assets/rustyfiles.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/rafaelfm.png"
+install -m 644 crates/rf-app/assets/rustyfiles.svg "$APPDIR/usr/share/icons/hicolor/scalable/apps/rafaelfm.svg"
+install -m 644 packaging/linux/copyright "$APPDIR/usr/share/doc/rafaelfm/copyright"
+install -m 644 "$APPDIR/usr/share/icons/hicolor/256x256/apps/rafaelfm.png" "$APPDIR/rafaelfm.png"
+cp "$APPDIR/rafaelfm.png" "$APPDIR/.DirIcon"
 
 # The root desktop entry is what AppImage integration installs: Exec is the bare program
 # name, which AppRun resolves from the bundled usr/bin.
-sed 's|^Exec=.*|Exec=rustyfiles %U|' packaging/linux/rustfm.desktop > "$APPDIR/rustfm.desktop"
-cp "$APPDIR/rustfm.desktop" "$APPDIR/usr/share/applications/rustfm.desktop"
+sed 's|^Exec=.*|Exec=rustyfiles %U|' packaging/linux/rafaelfm.desktop > "$APPDIR/rafaelfm.desktop"
+cp "$APPDIR/rafaelfm.desktop" "$APPDIR/usr/share/applications/rafaelfm.desktop"
 
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/bin/sh
@@ -85,5 +85,5 @@ chmod 755 "$APPDIR/AppRun"
 
 # APPIMAGE_EXTRACT_AND_RUN lets appimagetool run without FUSE (default on: safe on CI runners).
 APPIMAGE_EXTRACT_AND_RUN="${APPIMAGE_EXTRACT_AND_RUN:-1}" ARCH="$MACHINE" "$TOOL" \
-  --no-appstream --runtime-file "$RUNTIME" "$APPDIR" "$OUT_DIR/RustFM-${VER}-${MACHINE}.AppImage"
-echo "Built $OUT_DIR/RustFM-${VER}-${MACHINE}.AppImage"
+  --no-appstream --runtime-file "$RUNTIME" "$APPDIR" "$OUT_DIR/RafaelFM-${VER}-${MACHINE}.AppImage"
+echo "Built $OUT_DIR/RafaelFM-${VER}-${MACHINE}.AppImage"

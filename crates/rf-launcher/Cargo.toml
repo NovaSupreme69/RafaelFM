@@ -21,10 +21,10 @@ path = "src/open.rs"
 name = "directlook"
 path = "src/directlook.rs"
 
-# RustFM.exe: the friendly launcher in the RustFM Windows portable folder; starts rustyfiles.exe beside it.
+# RafaelFM.exe: the friendly launcher in the RafaelFM Windows portable folder; starts rustyfiles.exe beside it.
 [[bin]]
-name = "rustfm"
-path = "src/rustfm.rs"
+name = "rafaelfm"
+path = "src/rafaelfm.rs"
 
 # (build time only: the icon and the version resource)
 [build-dependencies]

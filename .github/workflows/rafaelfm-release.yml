@@ -1,10 +1,10 @@
-name: RustFM Release
+name: RafaelFM Release
 
-# Builds RustFM on native runners and attaches the downloads to a GitHub release when a
-# `rustfm-v*` tag is pushed. Manual runs build the three artifacts without publishing.
+# Builds RafaelFM on native runners and attaches the downloads to a GitHub release when a
+# `rafaelfm-v*` tag is pushed. Manual runs build the three artifacts without publishing.
 on:
   push:
-    tags: ["rustfm-v*"]
+    tags: ["rafaelfm-v*"]
   workflow_dispatch:
 
 permissions:
@@ -32,14 +32,14 @@ jobs:
       - name: Build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
-          shared-key: rustfm-linux
+          shared-key: rafaelfm-linux
       - name: Build AppImage
         run: ./packaging/linux/build-appimage.sh
       - name: Upload AppImage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: RustFM-linux-x86_64
-          path: target/linux-appimage/RustFM-*.AppImage
+          name: RafaelFM-linux-x86_64
+          path: target/linux-appimage/RafaelFM-*.AppImage
           if-no-files-found: error
 
   windows:
@@ -55,15 +55,15 @@ jobs:
       - name: Build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
-          shared-key: rustfm-windows
+          shared-key: rafaelfm-windows
       - name: Build
-        # The same programs as the original RustyFiles Windows release, plus the small RustFM.exe launcher.
+        # The same programs as the original RustyFiles Windows release, plus the small RafaelFM.exe launcher.
         run: cargo build --release --locked -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
       - name: Package portable folder
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $stage = 'stage/RustFM-Windows-x64'
+          $stage = 'stage/RafaelFM-Windows-x64'
           New-Item -ItemType Directory -Force $stage | Out-Null
           foreach ($f in @(
             'rustyfiles.exe',
@@ -75,16 +75,16 @@ jobs:
           )) {
             Copy-Item "target/release/$f" $stage
           }
-          Copy-Item target/release/rustfm.exe "$stage/RustFM.exe"
-          Copy-Item crates/rf-app/assets/rustyfiles.png "$stage/RustFM.png"
+          Copy-Item target/release/rafaelfm.exe "$stage/RafaelFM.exe"
+          Copy-Item crates/rf-app/assets/rustyfiles.png "$stage/RafaelFM.png"
           Copy-Item LICENSE, README.md $stage
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path "$stage/*" -DestinationPath 'dist/RustFM-Windows-x64.zip' -CompressionLevel Optimal
+          Compress-Archive -Path "$stage/*" -DestinationPath 'dist/RafaelFM-Windows-x64.zip' -CompressionLevel Optimal
       - name: Upload Windows zip
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: RustFM-windows-x64
-          path: dist/RustFM-Windows-x64.zip
+          name: RafaelFM-windows-x64
+          path: dist/RafaelFM-Windows-x64.zip
           if-no-files-found: error
 
   macos:
@@ -102,32 +102,32 @@ jobs:
       - name: Build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
-          shared-key: rustfm-macos
-      - name: Build RustFM.app (universal)
+          shared-key: rafaelfm-macos
+      - name: Build RafaelFM.app (universal)
         run: RF_UNIVERSAL=1 ./macos/build.sh release
       - name: Package app bundle
         run: |
-          lipo -info macos/build/RustFM.app/Contents/MacOS/RustFM
+          lipo -info macos/build/RafaelFM.app/Contents/MacOS/RafaelFM
           mkdir -p dist
-          ditto -c -k --keepParent macos/build/RustFM.app dist/RustFM-macOS-universal.zip
+          ditto -c -k --keepParent macos/build/RafaelFM.app dist/RafaelFM-macOS-universal.zip
       - name: Upload macOS zip
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: RustFM-macos-universal
-          path: dist/RustFM-macOS-universal.zip
+          name: RafaelFM-macos-universal
+          path: dist/RafaelFM-macOS-universal.zip
           if-no-files-found: error
 
   publish:
     name: Publish release
     needs: [linux, windows, macos]
-    if: startsWith(github.ref, 'refs/tags/rustfm-v')
+    if: startsWith(github.ref, 'refs/tags/rafaelfm-v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Download artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          pattern: RustFM-*
+          pattern: RafaelFM-*
           path: dist
           merge-multiple: true
       - name: Checksums
@@ -141,13 +141,13 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${GITHUB_REF_NAME}"
-          VERSION="${TAG#rustfm-v}"
-          sed "s/__VERSION__/${VERSION}/g" .github/rustfm-release-notes.md > release-notes.md
+          VERSION="${TAG#rafaelfm-v}"
+          sed "s/__VERSION__/${VERSION}/g" .github/rafaelfm-release-notes.md > release-notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
-            gh release edit "$TAG" --title "RustFM $VERSION" --notes-file release-notes.md
+            gh release edit "$TAG" --title "RafaelFM $VERSION" --notes-file release-notes.md
           else
-            ARGS=(release create "$TAG" dist/* --title "RustFM $VERSION" --notes-file release-notes.md)
+            ARGS=(release create "$TAG" dist/* --title "RafaelFM $VERSION" --notes-file release-notes.md)
             if [[ "$VERSION" == *-* ]]; then
               ARGS+=(--prerelease)
             fi

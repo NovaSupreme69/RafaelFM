@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=RustFM
+Name=RafaelFM
 Comment=Fast file manager with Linux drag and drop (built on RustyFiles)
 Exec=rustyfiles %U
-Icon=rustfm
+Icon=rafaelfm
 Terminal=false
 Categories=GNOME;GTK;Utility;FileManager;
 MimeType=inode/directory;
