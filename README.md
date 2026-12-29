@@ -30,16 +30,24 @@ on a `rafaelfm-v*` tag (or manually from the Actions tab) and attached to the re
 
 | Platform | Download | Run |
 |---|---|---|
-| Linux x86_64 | `RafaelFM-1.3.5-beta.2-x86_64.AppImage` | `chmod +x RafaelFM-*.AppImage && ./RafaelFM-*.AppImage` |
-| Windows x64 | `RafaelFM-Windows-x64.zip` | Extract the whole folder, then run **`RafaelFM.exe`** |
+| Linux x86_64 (AppImage) | `RafaelFM-1.3.5-beta.2-x86_64.AppImage` | `chmod +x RafaelFM-*.AppImage && ./RafaelFM-*.AppImage` |
+| Linux x86_64 (Debian/Ubuntu) | `RafaelFM-1.3.5-beta.2-amd64.deb` | `sudo apt install ./RafaelFM-*.deb` |
+| Linux x86_64 (Fedora/openSUSE) | `RafaelFM-1.3.5-beta.2-x86_64.rpm` | `sudo dnf install ./RafaelFM-*.rpm` or `sudo zypper install ./RafaelFM-*.rpm` |
+| Linux x86_64 (Flatpak) | `RafaelFM-1.3.5-beta.2-x86_64.flatpak` | `flatpak install --user ./RafaelFM-*.flatpak` |
+| Windows x64 (single file) | `RafaelFM-Windows-x64.exe` | Download and run it; no PowerShell or installer needed |
+| Windows x64 (portable zip) | `RafaelFM-Windows-x64.zip` | Extract the whole folder, then run **`RafaelFM.exe`** |
 | macOS 26+ (Apple silicon + Intel) | `RafaelFM-macOS-universal.zip` | Unzip, then open **`RafaelFM.app`** |
 
 A `SHA256SUMS.txt` file is published beside the downloads.
 
 The Linux AppImage is self-contained and its desktop entry is named **RafaelFM**, with the
-RafaelFM icon. The Windows folder is portable — keep `rustyfiles.exe`,
-`rustyfiles_dialog.dll` and the helper executables next to `RafaelFM.exe`.
-The macOS app is a universal binary bundle.
+RafaelFM icon. The `.deb` and `.rpm` packages install `/usr/bin/rustyfiles` with a
+`/usr/bin/rafaelfm` symlink, the desktop entry, icons and documentation. The Flatpak bundle
+uses the app ID `io.github.NovaSupreme69.RafaelFM`. The single-file Windows `.exe` contains
+the same portable folder as the zip: on first run it unpacks to
+`%LOCALAPPDATA%\RafaelFM\<version>` and launches `RafaelFM.exe`. The portable Windows zip
+keeps `rustyfiles.exe`, `rustyfiles_dialog.dll` and the helper executables next to
+`RafaelFM.exe`. The macOS app is a universal binary bundle.
 
 > [!IMPORTANT]
 > The builds are unsigned (macOS is ad-hoc signed). On Windows, SmartScreen may warn about
@@ -72,6 +80,54 @@ Or install the AppImage into your applications menu with your desktop's AppImage
 integration (for example `appimaged`, Gearlever, or by running the AppImage with
 `--appimage-extract` and adding the bundled `rafaelfm.desktop`).
 
+### Debian / Ubuntu
+
+```bash
+sudo apt install ./RafaelFM-1.3.5-beta.2-amd64.deb
+rafaelfm
+```
+
+### Fedora / openSUSE
+
+```bash
+sudo dnf install ./RafaelFM-1.3.5-beta.2-x86_64.rpm
+# or: sudo zypper install ./RafaelFM-1.3.5-beta.2-x86_64.rpm
+rafaelfm
+```
+
+### Flatpak
+
+```bash
+flatpak install --user ./RafaelFM-1.3.5-beta.2-x86_64.flatpak
+flatpak run io.github.NovaSupreme69.RafaelFM
+```
+
+### NixOS / Nix
+
+A Nix flake is included for running or installing RafaelFM directly from this repository:
+
+```bash
+nix run github:NovaSupreme69/RafaelFM
+# or install it into your profile:
+nix profile install github:NovaSupreme69/RafaelFM
+```
+
+The package expression is in [`nix/package.nix`](nix/package.nix).
+
+### Arch Linux
+
+AUR account registrations are currently closed, so `rafaelfm` is not published in the AUR
+yet. The package recipe is included in [`packaging/aur/`](packaging/aur/) for local builds:
+
+```bash
+git clone https://github.com/NovaSupreme69/RafaelFM.git
+cd RafaelFM/packaging/aur
+makepkg -si
+```
+
+The package installs `/usr/bin/rustyfiles` (with a `/usr/bin/rafaelfm` symlink),
+the **RafaelFM** desktop entry and icons, and the documentation.
+
 ## Build from source
 
 RafaelFM is a normal Rust workspace. Building the app requires Rust `1.100` or newer.
@@ -91,14 +147,23 @@ Run directly:
 cargo run --release -p rf-app --bin rustyfiles
 ```
 
-Build the RafaelFM AppImage:
+Build the RafaelFM packages:
 
 ```bash
 ./packaging/linux/build-appimage.sh
 # -> target/linux-appimage/RafaelFM-1.3.5-beta.2-x86_64.AppImage
+
+./packaging/linux/build-deb.sh       # needs dpkg-deb (dpkg-dev)
+# -> target/linux-deb/RafaelFM-1.3.5-beta.2-amd64.deb
+
+./packaging/linux/build-rpm.sh       # needs rpmbuild (rpm-build / rpm)
+# -> target/linux-rpm/RafaelFM-1.3.5-beta.2-x86_64.rpm
+
+./packaging/flatpak/build-flatpak.sh # needs flatpak-builder and the Freedesktop 26.08 SDK
+# -> target/flatpak/RafaelFM-1.3.5-beta.2-x86_64.flatpak
 ```
 
-The script downloads pinned `appimagetool` and type-2 runtime binaries into
+The AppImage script downloads pinned `appimagetool` and type-2 runtime binaries into
 `~/.cache/rustyfiles-appimage` and verifies their SHA-256 checksums.
 
 ### Windows
@@ -112,7 +177,8 @@ cargo build --release --locked -p rf-app -p rf-dialog -p rf-shellguard -p rf-ele
 The release workflow stages `rustyfiles.exe`, `directlook.exe`,
 `rustyfiles-shellguard.exe`, `rustyfiles-elevated.exe`, `rustyfiles-launcher.exe`,
 `rustyfiles_dialog.dll` and `rafaelfm.exe` (renamed to `RafaelFM.exe`) into
-`RafaelFM-Windows-x64.zip`.
+`RafaelFM-Windows-x64.zip`, then packs the same folder into `RafaelFM-Windows-x64.exe`
+with `packaging/windows/make-bundle-payload.ps1` and the `rafaelfm-bundle` binary.
 
 ### macOS
 
@@ -148,8 +214,9 @@ git tag rafaelfm-v1.3.5-beta.2
 git push origin rafaelfm-v1.3.5-beta.2
 ```
 
-The **RafaelFM Release** workflow builds the Linux AppImage, Windows portable zip and
-macOS universal app, generates `SHA256SUMS.txt`, and publishes a GitHub pre-release.
+The **RafaelFM Release** workflow builds the Linux AppImage, `.deb`, `.rpm` and Flatpak
+bundle, the Windows portable zip and single-file `.exe`, and the macOS universal app,
+generates `SHA256SUMS.txt`, and publishes a GitHub pre-release.
 The workflow can also be started manually from the Actions tab.
 
 ## Project layout
@@ -164,6 +231,9 @@ The workflow can also be started manually from the Actions tab.
 | `packaging/linux/` | AppImage, deb and RPM packaging scripts |
 | `crates/rf-app/assets/` | Icons, fonts and branding assets |
 | `.github/workflows/rafaelfm-release.yml` | RafaelFM cross-platform release workflow |
+| `packaging/aur/` | AUR `PKGBUILD` and `.SRCINFO` for `rafaelfm` (local build recipe) |
+| `packaging/flatpak/` | Flatpak manifest, AppStream metadata and bundle build script |
+| `nix/`, `flake.nix` | Nix package expression and flake for NixOS/Nix users |
 
 ## Credits and license
 

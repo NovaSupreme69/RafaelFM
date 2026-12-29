@@ -26,6 +26,11 @@ path = "src/directlook.rs"
 name = "rafaelfm"
 path = "src/rafaelfm.rs"
 
+# Single-file portable Windows download: embeds the portable folder and unpacks it on first run.
+[[bin]]
+name = "rafaelfm-bundle"
+path = "src/bundle.rs"
+
 # (build time only: the icon and the version resource)
 [build-dependencies]
 embed-resource = "3"

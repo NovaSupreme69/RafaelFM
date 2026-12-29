@@ -1,0 +1,44 @@
+app-id: io.github.NovaSupreme69.RafaelFM
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: rafaelfm
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=host
+  - --filesystem=/run/media
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.FileManager1
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/rafaelfm/cargo
+    CARGO_NET_GIT_FETCH_WITH_CLI: 'false'
+  build-args:
+    - --share=network
+modules:
+  - name: rafaelfm
+    buildsystem: simple
+    build-commands:
+      - cargo build --release --locked -p rf-app --bin rustyfiles
+      - install -Dm755 target/release/rustyfiles /app/bin/rustyfiles
+      - ln -s rustyfiles /app/bin/rafaelfm
+      - install -Dm644 packaging/flatpak/io.github.NovaSupreme69.RafaelFM.desktop /app/share/applications/io.github.NovaSupreme69.RafaelFM.desktop
+      - install -Dm644 packaging/flatpak/io.github.NovaSupreme69.RafaelFM.metainfo.xml /app/share/metainfo/io.github.NovaSupreme69.RafaelFM.metainfo.xml
+      - install -Dm644 crates/rf-app/assets/rustyfiles.png /app/share/icons/hicolor/256x256/apps/io.github.NovaSupreme69.RafaelFM.png
+      - install -Dm644 crates/rf-app/assets/rustyfiles.svg /app/share/icons/hicolor/scalable/apps/io.github.NovaSupreme69.RafaelFM.svg
+      - install -Dm644 LICENSE /app/share/licenses/rafaelfm/LICENSE
+      - install -Dm644 packaging/linux/copyright /app/share/doc/rafaelfm/copyright
+      - install -Dm644 README.md CREDITS.md THIRD-PARTY-NOTICES.md /app/share/doc/rafaelfm/
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - target

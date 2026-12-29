@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.NovaSupreme69.RafaelFM</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>RafaelFM</name>
+  <summary>Fast native file manager with working Linux drag and drop</summary>
+  <description>
+    <p>
+      RafaelFM is a fast, native file manager built on the open-source RustyFiles codebase.
+      It offers tabs, dual panes, archive browsing, previews and fixed Linux internal drag
+      and drop with a visible drag preview and move-by-default behavior.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.NovaSupreme69.RafaelFM.desktop</launchable>
+  <icon type="remote">https://raw.githubusercontent.com/NovaSupreme69/RafaelFM/main/crates/rf-app/assets/rustyfiles.png</icon>
+  <url type="homepage">https://github.com/NovaSupreme69/RafaelFM</url>
+  <developer id="github.com/novasupreme69">
+    <name>NovaSupreme69</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+</component>

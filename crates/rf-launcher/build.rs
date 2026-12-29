@@ -2,6 +2,22 @@
 // rustyfiles.exe, so it shows the app's icon; its version resource says plainly that it is the launcher (Velopack's stub was given the
 // app's own identity while packing, the shape antivirus engines flag).
 fn main() {
+    // rafaelfm-bundle embeds this file through include_bytes!(concat!(env!("OUT_DIR"), "/payload.bin")).
+    // Normal builds get an empty payload; the Windows release workflow points RAFAELFM_BUNDLE_PAYLOAD at the
+    // packed portable folder before building that one binary.
+    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    let payload_out = out.join("payload.bin");
+    println!("cargo:rerun-if-env-changed=RAFAELFM_BUNDLE_PAYLOAD");
+    match std::env::var_os("RAFAELFM_BUNDLE_PAYLOAD").filter(|p| !p.is_empty()) {
+        Some(path) => {
+            println!("cargo:rerun-if-changed={}", path.to_string_lossy());
+            std::fs::copy(&path, &payload_out).expect("copy RafaelFM bundle payload");
+        }
+        None => {
+            std::fs::write(&payload_out, b"").expect("write empty RafaelFM bundle payload");
+        }
+    }
+
     #[cfg(windows)]
     resources();
 }
@@ -29,6 +45,12 @@ fn resources() {
     let rf_path = out.join("rafaelfm.rc");
     std::fs::write(&rf_path, rf).expect("write rafaelfm.rc");
     embed_resource::compile_for(&rf_path, ["rafaelfm"], embed_resource::NONE).manifest_optional().expect("embed RafaelFM launcher resources");
+    let bundle = rf
+        .replace("\"RafaelFM launcher\"", "\"RafaelFM single-file bundle\"")
+        .replace("\"RafaelFM.exe\"", "\"RafaelFM-Windows-x64.exe\"");
+    let bundle_path = out.join("rafaelfm-bundle.rc");
+    std::fs::write(&bundle_path, bundle).expect("write rafaelfm-bundle.rc");
+    embed_resource::compile_for(&bundle_path, ["rafaelfm-bundle"], embed_resource::NONE).manifest_optional().expect("embed RafaelFM bundle resources");
     // directlook.exe: DirectLook's own icon and name, so Task Manager's startup list and the tray keep telling it from rustyfiles
     let dl_icon = std::path::Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../rf-app/assets/directlook.ico");
     println!("cargo:rerun-if-changed={}", dl_icon.display());

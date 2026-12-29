@@ -1,0 +1,76 @@
+# Maintainer: NovaSupreme69 <183091670+NovaSupreme69@users.noreply.github.com>
+
+pkgname=rafaelfm
+_upstream_ver=1.3.5-beta.2
+_tag=rafaelfm-v${_upstream_ver}
+pkgver=${_upstream_ver//-/}
+pkgrel=1
+pkgdesc="Fast native file manager with working Linux drag and drop (built on RustyFiles)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/NovaSupreme69/RafaelFM"
+license=('MIT')
+# Rust's own thin LTO is configured in Cargo.toml; makepkg's C/C++ LTO flags break
+# the native static libraries (ring, zstd, blake3) when linked by rustc's lld.
+options=('!lto')
+depends=(
+  'fontconfig'
+  'gcc-libs'
+  'glibc'
+  'hicolor-icon-theme'
+  'libglvnd'
+  'libxcb'
+  'libxkbcommon'
+  'libxkbcommon-x11'
+  'ttf-dejavu'
+  'vulkan-driver'
+  'vulkan-icd-loader'
+  'wayland'
+)
+makedepends=(
+  'cargo'
+  'freetype2'
+  'git'
+  'pkgconf'
+)
+optdepends=(
+  'ffmpeg: audio and video previews and conversion'
+  'glib2: gio for trash, recent files and GVFS helpers'
+  'gvfs: trash and remote or network locations'
+  'kdialog: KDE file dialogs'
+  'libnotify: desktop notifications'
+  'poppler: PDF preview rendering'
+  'udisks2: mounting and unmounting drives'
+  'xdg-utils: opening files and setting the default file manager'
+  'zenity: GTK file dialogs'
+)
+source=("${url}/archive/refs/tags/${_tag}.tar.gz")
+sha256sums=('d5e529a6b8e1773e4e3353e88cdede22a5c1f5f16415fa26e17b93500156f84e')
+
+prepare() {
+  cd "RafaelFM-${_tag}"
+  export CARGO_HOME="${srcdir}/cargo-home"
+  cargo fetch --locked --target "${CARCH}-unknown-linux-gnu"
+}
+
+build() {
+  cd "RafaelFM-${_tag}"
+  export CARGO_HOME="${srcdir}/cargo-home"
+  export CARGO_TARGET_DIR="${srcdir}/target"
+  cargo build --release --frozen --locked -p rf-app --bin rustyfiles
+}
+
+package() {
+  cd "RafaelFM-${_tag}"
+
+  install -Dm755 "${srcdir}/target/release/rustyfiles" "${pkgdir}/usr/bin/rustyfiles"
+  ln -s rustyfiles "${pkgdir}/usr/bin/rafaelfm"
+
+  install -Dm644 packaging/linux/rafaelfm.desktop "${pkgdir}/usr/share/applications/rafaelfm.desktop"
+  install -Dm644 crates/rf-app/assets/rustyfiles.png \
+    "${pkgdir}/usr/share/icons/hicolor/256x256/apps/rafaelfm.png"
+  install -Dm644 crates/rf-app/assets/rustyfiles.svg \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/rafaelfm.svg"
+
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 README.md CREDITS.md THIRD-PARTY-NOTICES.md -t "${pkgdir}/usr/share/doc/${pkgname}"
+}
